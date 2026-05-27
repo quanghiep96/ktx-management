@@ -7,19 +7,23 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { serialize } from "@/lib/utils/serialize";
 
 async function StudentsList() {
-  const students = await db.studentProfile.findMany({
-    include: {
-      user: { select: { name: true, email: true, image: true, status: true, createdAt: true } },
-      priorityGroup: true,
-      contracts: {
-        where: { status: "ACTIVE" },
-        include: { room: { include: { building: true } } },
-        take: 1,
+  const [students, priorityGroups] = await Promise.all([
+    db.studentProfile.findMany({
+      include: {
+        user: { select: { name: true, email: true, image: true, status: true, createdAt: true } },
+        priorityGroup: true,
+        contracts: {
+          where: { status: "ACTIVE" },
+          include: { room: { include: { building: true } } },
+          take: 1,
+        },
       },
-    },
-    orderBy: { studentCode: "asc" },
-  });
-  return <StudentsClient students={serialize(students)} />;
+      orderBy: { studentCode: "asc" },
+    }),
+    db.priorityGroup.findMany({ orderBy: { priority: "desc" } }),
+  ]);
+
+  return <StudentsClient students={serialize(students)} priorityGroups={serialize(priorityGroups)} />;
 }
 
 export default async function StudentsPage() {

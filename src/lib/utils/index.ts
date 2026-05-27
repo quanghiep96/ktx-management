@@ -96,7 +96,14 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   CASH: "Tiền mặt",
   BANK_TRANSFER: "Chuyển khoản",
   MOMO: "MoMo",
+  PAYOS: "PayOS",
   OTHER: "Khác",
+};
+
+export const EXTENSION_REQUEST_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Chờ duyệt",
+  APPROVED: "Đã duyệt",
+  REJECTED: "Từ chối",
 };
 
 export const DEBT_STATUS_LABELS: Record<string, string> = {

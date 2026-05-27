@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -9,34 +9,79 @@ async function main() {
   // ─── Priority Groups ───────────────────────────────────────
   const pg1 = await prisma.priorityGroup.upsert({
     where: { id: "pg-1" },
-    update: {},
+    update: {
+      code: "CS01",
+      priorityScore: 100,
+      discountRate: 100,
+      requiredDocuments: [
+        { name: "Giấy xác nhận đối tượng chính sách", description: "Giấy xác nhận gia đình thương binh, liệt sĩ, người có công với cách mạng do cơ quan Lao động – Thương binh và Xã hội cấp (PDF/DOCX)" },
+        { name: "Giấy khai sinh (bản sao công chứng)", description: "Bản sao có công chứng giấy khai sinh để chứng minh quan hệ huyết thống với đối tượng chính sách (PDF/DOCX)" },
+      ],
+    },
     create: {
       id: "pg-1",
+      code: "CS01",
       name: "Đối tượng chính sách",
       description: "Con em gia đình chính sách, thương binh, liệt sĩ",
       priority: 1,
+      priorityScore: 100,
+      discountRate: 100,
+      requiredDocuments: [
+        { name: "Giấy xác nhận đối tượng chính sách", description: "Giấy xác nhận gia đình thương binh, liệt sĩ, người có công với cách mạng do cơ quan Lao động – Thương binh và Xã hội cấp (PDF/DOCX)" },
+        { name: "Giấy khai sinh (bản sao công chứng)", description: "Bản sao có công chứng giấy khai sinh để chứng minh quan hệ huyết thống với đối tượng chính sách (PDF/DOCX)" },
+      ],
     },
   });
 
   const pg2 = await prisma.priorityGroup.upsert({
     where: { id: "pg-2" },
-    update: {},
+    update: {
+      code: "CS02",
+      priorityScore: 60,
+      discountRate: 50,
+      requiredDocuments: [
+        { name: "Xác nhận cư trú tại vùng kinh tế khó khăn", description: "Giấy xác nhận của UBND xã/phường nơi thường trú về việc địa phương thuộc vùng kinh tế – xã hội đặc biệt khó khăn (PDF/DOCX)" },
+        { name: "Hộ khẩu hoặc giấy xác nhận thường trú", description: "Bản sao hộ khẩu hoặc giấy xác nhận đăng ký thường trú tại địa phương khó khăn (PDF/DOCX)" },
+      ],
+    },
     create: {
       id: "pg-2",
+      code: "CS02",
       name: "Sinh viên vùng khó khăn",
       description: "Sinh viên đến từ vùng có điều kiện kinh tế khó khăn",
       priority: 2,
+      priorityScore: 60,
+      discountRate: 50,
+      requiredDocuments: [
+        { name: "Xác nhận cư trú tại vùng kinh tế khó khăn", description: "Giấy xác nhận của UBND xã/phường nơi thường trú về việc địa phương thuộc vùng kinh tế – xã hội đặc biệt khó khăn (PDF/DOCX)" },
+        { name: "Hộ khẩu hoặc giấy xác nhận thường trú", description: "Bản sao hộ khẩu hoặc giấy xác nhận đăng ký thường trú tại địa phương khó khăn (PDF/DOCX)" },
+      ],
     },
   });
 
   const pg3 = await prisma.priorityGroup.upsert({
     where: { id: "pg-3" },
-    update: {},
+    update: {
+      code: "CS03",
+      priorityScore: 50,
+      discountRate: 50,
+      requiredDocuments: [
+        { name: "Giấy xác nhận hộ nghèo / cận nghèo", description: "Giấy xác nhận hộ nghèo hoặc cận nghèo trong năm học hiện tại do UBND xã/phường cấp (PDF/DOCX)" },
+        { name: "Hộ khẩu gia đình (bản sao)", description: "Bản sao hộ khẩu hoặc sổ đăng ký tạm trú của hộ gia đình để đối chiếu thông tin (PDF/DOCX)" },
+      ],
+    },
     create: {
       id: "pg-3",
+      code: "CS03",
       name: "Hộ nghèo / Cận nghèo",
       description: "Sinh viên thuộc hộ nghèo hoặc cận nghèo",
       priority: 3,
+      priorityScore: 50,
+      discountRate: 50,
+      requiredDocuments: [
+        { name: "Giấy xác nhận hộ nghèo / cận nghèo", description: "Giấy xác nhận hộ nghèo hoặc cận nghèo trong năm học hiện tại do UBND xã/phường cấp (PDF/DOCX)" },
+        { name: "Hộ khẩu gia đình (bản sao)", description: "Bản sao hộ khẩu hoặc sổ đăng ký tạm trú của hộ gia đình để đối chiếu thông tin (PDF/DOCX)" },
+      ],
     },
   });
 
@@ -145,19 +190,58 @@ async function main() {
 
   console.log("✓ Semesters created");
 
-  // ─── Registration Period ────────────────────────────────────
+  // ─── Registration Periods ───────────────────────────────────
+  // Học kỳ 2 - 3 đợt đăng ký
   await prisma.registrationPeriod.upsert({
+    where: { id: "rp-2025-2-1" },
+    update: { name: "Đợt 1 - Sinh viên chính sách", round: 1 },
+    create: {
+      id: "rp-2025-2-1",
+      semesterId: sem2.id,
+      name: "Đợt 1 - Sinh viên chính sách",
+      round: 1,
+      startDate: new Date("2025-01-10"),
+      endDate: new Date("2025-01-17"),
+      status: "CLOSED",
+      allowedPriorityGroupIds: ["pg-1", "pg-2", "pg-3"],
+      description: "Chỉ dành cho sinh viên thuộc diện ưu tiên chính sách",
+    },
+  });
+
+  const rp2 = await prisma.registrationPeriod.upsert({
     where: { id: "rp-2024-2" },
-    update: {},
+    update: { name: "Đợt 2 - Sinh viên mới", round: 2 },
     create: {
       id: "rp-2024-2",
       semesterId: sem2.id,
-      startDate: new Date("2025-01-15"),
-      endDate: new Date("2025-01-31"),
-      status: "OPEN",
-      description: "Đợt đăng ký phòng cho học kỳ 2 năm 2024/2025",
+      name: "Đợt 2 - Sinh viên mới",
+      round: 2,
+      startDate: new Date("2025-01-18"),
+      endDate: new Date("2025-01-25"),
+      status: "CLOSED",
+      allowedPriorityGroupIds: Prisma.DbNull,
+      description: "Dành cho sinh viên năm nhất và sinh viên chuyển trường",
     },
   });
+
+  await prisma.registrationPeriod.upsert({
+    where: { id: "rp-2025-2-3" },
+    update: { name: "Đợt 3 - Sinh viên cũ", round: 3 },
+    create: {
+      id: "rp-2025-2-3",
+      semesterId: sem2.id,
+      name: "Đợt 3 - Sinh viên cũ",
+      round: 3,
+      startDate: new Date("2025-01-26"),
+      endDate: new Date("2025-01-31"),
+      status: "OPEN",
+      allowedPriorityGroupIds: Prisma.DbNull,
+      description: "Dành cho sinh viên đã từng ở ký túc xá gia hạn hợp đồng",
+    },
+  });
+
+  // Use rp2 id for existing registrations
+  void rp2;
 
   console.log("✓ Registration periods created");
 
@@ -476,6 +560,162 @@ async function main() {
   }
 
   console.log("✓ Notifications created");
+
+  // ─── Utility Readings & Bills ──────────────────────────────
+  // Rooms to add data for
+  const utilityRooms = ["A101", "A201", "A302", "B101", "B103", "B201", "C101", "C102"];
+
+  // Baseline readings at Aug 2024 + monthly increments (simulating real usage)
+  // Format: roomCode -> [elecBase, waterBase, ...monthly increments [elec, water]]
+  const roomUsage: Record<string, { elecBase: number; waterBase: number; months: Array<[number, number]> }> = {
+    A101: { elecBase: 1200, waterBase: 80,  months: [[125,5],[138,5],[112,4],[145,6],[130,5],[118,4],[128,5]] },
+    A201: { elecBase: 980,  waterBase: 60,  months: [[115,4],[122,4],[98, 3],[135,5],[110,4],[105,3],[120,4]] },
+    A302: { elecBase: 750,  waterBase: 45,  months: [[210,8],[225,8],[198,7],[240,9],[215,8],[195,7],[220,8]] }, // shared room (2 people)
+    B101: { elecBase: 1100, waterBase: 75,  months: [[130,5],[142,5],[118,4],[150,6],[135,5],[122,4],[132,5]] },
+    B103: { elecBase: 600,  waterBase: 40,  months: [[185,7],[200,7],[172,6],[210,8],[190,7],[175,6],[195,7]] }, // shared room
+    B201: { elecBase: 800,  waterBase: 55,  months: [[260,10],[280,11],[245,9],[295,12],[268,10],[250,9],[272,10]] }, // 2 people
+    C101: { elecBase: 1500, waterBase: 100, months: [[145,6],[158,6],[132,5],[165,7],[148,6],[138,5],[150,6]] },
+    C102: { elecBase: 1300, waterBase: 90,  months: [[270,10],[290,11],[255,9],[305,12],[278,10],[260,9],[282,10]] }, // 2 people
+  };
+
+  // Months: Sep(9) 2024 as base, then Oct-Apr 2025 = 7 months
+  const readingMonths = [
+    { month: 9,  year: 2024 }, // baseline
+    { month: 10, year: 2024 },
+    { month: 11, year: 2024 },
+    { month: 12, year: 2024 },
+    { month: 1,  year: 2025 },
+    { month: 2,  year: 2025 },
+    { month: 3,  year: 2025 },
+    { month: 4,  year: 2025 },
+  ];
+
+  for (const roomCode of utilityRooms) {
+    const room = rooms[roomCode];
+    if (!room) continue;
+    const usage = roomUsage[roomCode];
+    if (!usage) continue;
+
+    let elecIdx = usage.elecBase;
+    let waterIdx = usage.waterBase;
+
+    for (let i = 0; i < readingMonths.length; i++) {
+      const { month, year } = readingMonths[i];
+      if (i > 0) {
+        // Add consumption for this month
+        elecIdx += usage.months[i - 1][0];
+        waterIdx += usage.months[i - 1][1];
+      }
+
+      await prisma.utilityReading.upsert({
+        where: { roomId_month_year: { roomId: room.id, month, year } },
+        update: {},
+        create: {
+          roomId: room.id,
+          month,
+          year,
+          electricityIndex: elecIdx,
+          waterIndex: waterIdx,
+          recordedById: admin.id,
+          recordedAt: new Date(`${year}-${String(month).padStart(2,"0")}-05`),
+        },
+      });
+    }
+  }
+  console.log("✓ Utility readings created");
+
+  // Generate bills for Oct 2024 – Apr 2025 (months 1-7, skipping baseline Sep)
+  const billMonths = readingMonths.slice(1); // Oct 2024 to Apr 2025
+  const elecUnitPrice = 3500;
+  const waterUnitPrice = 15000;
+
+  for (const roomCode of utilityRooms) {
+    const room = rooms[roomCode];
+    if (!room) continue;
+    const usage = roomUsage[roomCode];
+    if (!usage) continue;
+
+    for (let i = 0; i < billMonths.length; i++) {
+      const { month, year } = billMonths[i];
+      const [elecConsump, waterConsump] = usage.months[i];
+      const totalElectricity = elecConsump * elecUnitPrice;
+      const totalWater = waterConsump * waterUnitPrice;
+      const totalAmount = totalElectricity + totalWater;
+
+      // Mark bills before Mar 2025 as paid, rest as unpaid
+      const isPaid = (year === 2024) || (year === 2025 && month <= 2);
+
+      await prisma.utilityBill.upsert({
+        where: { roomId_month_year: { roomId: room.id, month, year } },
+        update: {},
+        create: {
+          roomId: room.id,
+          month,
+          year,
+          totalElectricity,
+          totalWater,
+          totalAmount,
+          status: isPaid ? "PAID" : "UNPAID",
+        },
+      });
+    }
+  }
+  console.log("✓ Utility bills created");
+
+  // ─── Priority Applications (mock data) ─────────────────────
+  const appStudents = [
+    { code: "SV21001", pgId: "pg-3", status: "PENDING" as const },
+    { code: "SV21002", pgId: "pg-2", status: "APPROVED" as const },
+    { code: "SV21003", pgId: "pg-1", status: "REJECTED" as const },
+    { code: "SV22001", pgId: "pg-3", status: "PENDING" as const },
+  ];
+
+  for (const a of appStudents) {
+    const profile = studentProfiles[a.code];
+    if (!profile) continue;
+
+    const existing = await prisma.priorityApplication.findFirst({
+      where: { studentId: profile.id, priorityGroupId: a.pgId },
+    });
+    if (existing) continue;
+
+    const mockDocs = a.pgId === "pg-1"
+      ? [
+          { key: "chinh_sach_xac_nhan", name: "Giấy xác nhận đối tượng chính sách", url: "/uploads/docs/mock-doc.pdf", originalName: "xac_nhan_chinh_sach.pdf" },
+          { key: "giay_khai_sinh", name: "Giấy khai sinh (bản sao công chứng)", url: "/uploads/docs/mock-doc.pdf", originalName: "giay_khai_sinh.pdf" },
+        ]
+      : a.pgId === "pg-2"
+      ? [
+          { key: "xac_nhan_vung_kho_khan", name: "Xác nhận cư trú tại vùng kinh tế khó khăn", url: "/uploads/docs/mock-doc.pdf", originalName: "xac_nhan_ubnd.pdf" },
+          { key: "ho_khau_thuong_tru", name: "Hộ khẩu hoặc giấy xác nhận thường trú", url: "/uploads/docs/mock-doc.pdf", originalName: "ho_khau.pdf" },
+        ]
+      : [
+          { key: "xac_nhan_ho_ngheo", name: "Giấy xác nhận hộ nghèo / cận nghèo", url: "/uploads/docs/mock-doc.pdf", originalName: "xac_nhan_ho_ngheo.pdf" },
+          { key: "ho_khau_gia_dinh", name: "Hộ khẩu gia đình (bản sao)", url: "/uploads/docs/mock-doc.pdf", originalName: "ho_khau_gia_dinh.pdf" },
+        ];
+
+    await prisma.priorityApplication.create({
+      data: {
+        studentId: profile.id,
+        priorityGroupId: a.pgId,
+        status: a.status,
+        documents: mockDocs,
+        note: "Đơn đăng ký tự động từ seed",
+        reviewNote: a.status === "APPROVED" ? "Hồ sơ hợp lệ, đã xác nhận" : a.status === "REJECTED" ? "Giấy tờ không hợp lệ, thiếu xác nhận cơ quan có thẩm quyền" : null,
+        reviewedAt: a.status !== "PENDING" ? new Date() : null,
+        reviewedById: a.status !== "PENDING" ? admin.id : null,
+      },
+    });
+
+    // If approved, update student profile's priority group
+    if (a.status === "APPROVED") {
+      await prisma.studentProfile.update({
+        where: { id: profile.id },
+        data: { priorityGroupId: a.pgId },
+      });
+    }
+  }
+  console.log("✓ Priority applications created");
 
   // ─── Audit Logs ─────────────────────────────────────────────
   await prisma.auditLog.create({

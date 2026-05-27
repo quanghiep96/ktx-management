@@ -56,6 +56,7 @@ enum RegistrationPeriodStatus {
   UPCOMING
   OPEN
   CLOSED
+  ACTIVE
 }
 
 enum RegistrationStatus {
@@ -78,10 +79,17 @@ enum ExtensionRequestStatus {
   REJECTED
 }
 
+enum PriorityApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum PaymentMethod {
   CASH
   BANK_TRANSFER
   MOMO
+  PAYOS
   OTHER
 }
 
@@ -158,9 +166,10 @@ model User {
   receivedNotifications Notification[]      @relation("NotificationRecipient")
   auditLogs             AuditLog[]
 
-  confirmedPayments Payment[]           @relation("PaymentConfirmedBy")
-  processedRefunds  Refund[]            @relation("RefundProcessedBy")
-  recordedReadings  UtilityReading[]    @relation("ReadingRecordedBy")
+  confirmedPayments    Payment[]             @relation("PaymentConfirmedBy")
+  processedRefunds     Refund[]              @relation("RefundProcessedBy")
+  recordedReadings     UtilityReading[]      @relation("ReadingRecordedBy")
+  reviewedApplications PriorityApplication[] @relation("ApplicationReviewedBy")
 
   @@map("users")
 }
@@ -226,12 +235,13 @@ model StudentProfile {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   priorityGroup PriorityGroup? @relation(fields: [priorityGroupId], references: [id])
 
-  registrations RoomRegistration[]
-  assignments   RoomAssignment[]
-  contracts     RentalContract[]
-  payments      Payment[]
-  debts         Debt[]
-  violations    Violation[]
+  registrations        RoomRegistration[]
+  assignments          RoomAssignment[]
+  contracts            RentalContract[]
+  payments             Payment[]
+  debts                Debt[]
+  violations           Violation[]
+  priorityApplications PriorityApplication[]
 
   @@map("student_profiles")
 }
@@ -239,14 +249,19 @@ model StudentProfile {
 // ─── Master Data ─────────────────────────────────────────────────────────────
 
 model PriorityGroup {
-  id          String   @id @default(cuid())
-  name        String
-  description String?
-  priority    Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                String   @id @default(cuid())
+  code              String   @unique // Mã nhóm, e.g. "CS01"
+  name              String           // Tên hiển thị
+  description       String?
+  priorityScore     Int      @default(0)  // Điểm cộng ưu tiên khi xét phòng
+  discountRate      Float    @default(0)  // % giảm tiền phòng (0-100)
+  priority          Int      @default(0)  // Thứ tự hiển thị
+  requiredDocuments Json?    // Array of { name: string; description: string }
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  students StudentProfile[]
+  students     StudentProfile[]
+  applications PriorityApplication[]
 
   @@map("priority_groups")
 }
@@ -307,14 +322,17 @@ model Semester {
 }
 
 model RegistrationPeriod {
-  id          String                   @id @default(cuid())
-  semesterId  String
-  startDate   DateTime
-  endDate     DateTime
-  status      RegistrationPeriodStatus @default(UPCOMING)
-  description String?
-  createdAt   DateTime                 @default(now())
-  updatedAt   DateTime                 @updatedAt
+  id                      String                   @id @default(cuid())
+  semesterId              String
+  name                    String                   // "Đợt 1 - Sinh viên chính sách"
+  round                   Int                      @default(1) // 1, 2, 3...
+  startDate               DateTime
+  endDate                 DateTime
+  status                  RegistrationPeriodStatus @default(UPCOMING)
+  allowedPriorityGroupIds Json?                    // null = all students; array of group ids = restricted
+  description             String?
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
 
   semester      Semester           @relation(fields: [semesterId], references: [id])
   registrations RoomRegistration[]
@@ -331,6 +349,28 @@ model RentalTerm {
   updatedAt   DateTime @updatedAt
 
   @@map("rental_terms")
+}
+
+// ─── Priority Application ────────────────────────────────────────────────────
+
+model PriorityApplication {
+  id              String                    @id @default(cuid())
+  studentId       String
+  priorityGroupId String
+  status          PriorityApplicationStatus @default(PENDING)
+  documents       Json                      // Array of { name: string; url: string; originalName: string }
+  note            String?
+  reviewNote      String?
+  reviewedAt      DateTime?
+  reviewedById    String?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  student       StudentProfile @relation(fields: [studentId], references: [id])
+  priorityGroup PriorityGroup  @relation(fields: [priorityGroupId], references: [id])
+  reviewedBy    User?          @relation("ApplicationReviewedBy", fields: [reviewedById], references: [id])
+
+  @@map("priority_applications")
 }
 
 // ─── Room Registration ───────────────────────────────────────────────────────

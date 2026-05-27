@@ -3,9 +3,11 @@ import { Topbar } from "@/components/shared/topbar";
 import { getCurrentUser } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User, Phone, BookOpen, MapPin, AlertTriangle } from "lucide-react";
+import { User, Phone, BookOpen, MapPin, AlertTriangle, Edit } from "lucide-react";
 import { GENDER_LABELS, formatDate, getInitials, USER_STATUS_LABELS } from "@/lib/utils";
+import Link from "next/link";
 
 export default async function StudentProfilePage() {
   const user = await getCurrentUser();
@@ -33,26 +35,34 @@ export default async function StudentProfilePage() {
           {/* Profile Header */}
           <Card>
             <CardContent className="p-6">
-              <div className="flex items-center gap-5">
-                <Avatar className="h-20 w-20">
-                  <AvatarImage src={fullUser?.image ?? undefined} />
-                  <AvatarFallback className="text-2xl">{getInitials(fullUser?.name)}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <h2 className="text-xl font-bold">{fullUser?.name}</h2>
-                  <p className="text-[var(--muted-foreground)] text-sm">{fullUser?.email}</p>
-                  {profile && (
-                    <p className="text-sm font-mono text-[var(--primary)] mt-1">Mã SV: {profile.studentCode}</p>
-                  )}
-                  <div className="flex items-center gap-2 mt-2">
-                    <Badge variant={fullUser?.status === "ACTIVE" ? "success" : "destructive"}>
-                      {USER_STATUS_LABELS[fullUser?.status ?? "ACTIVE"]}
-                    </Badge>
-                    {profile?.priorityGroup && (
-                      <Badge variant="info">{profile.priorityGroup.name}</Badge>
+              <div className="flex items-start gap-5 justify-between">
+                <div className="flex items-center gap-5">
+                  <Avatar className="h-20 w-20">
+                    <AvatarImage src={fullUser?.image ?? undefined} />
+                    <AvatarFallback className="text-2xl">{getInitials(fullUser?.name)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <h2 className="text-xl font-bold">{fullUser?.name}</h2>
+                    <p className="text-[var(--muted-foreground)] text-sm">{fullUser?.email}</p>
+                    {profile && (
+                      <p className="text-sm font-mono text-[var(--primary)] mt-1">Mã SV: {profile.studentCode}</p>
                     )}
+                    <div className="flex items-center gap-2 mt-2">
+                      <Badge variant={fullUser?.status === "ACTIVE" ? "success" : "destructive"}>
+                        {USER_STATUS_LABELS[fullUser?.status ?? "ACTIVE"]}
+                      </Badge>
+                      {profile?.priorityGroup && (
+                        <Badge variant="info">{profile.priorityGroup.name}</Badge>
+                      )}
+                    </div>
                   </div>
                 </div>
+                <Button asChild variant="outline" size="sm" className="gap-1.5 shrink-0">
+                  <Link href="/student/profile/edit">
+                    <Edit className="h-3.5 w-3.5" />
+                    Chỉnh sửa
+                  </Link>
+                </Button>
               </div>
             </CardContent>
           </Card>

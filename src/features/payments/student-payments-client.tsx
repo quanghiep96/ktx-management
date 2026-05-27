@@ -1,14 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CreditCard, Plus } from "lucide-react";
+import { CreditCard, Plus, ExternalLink } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -39,8 +45,10 @@ interface StudentPaymentsClientProps {
 
 export function StudentPaymentsClient({ contracts, payments }: StudentPaymentsClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"manual" | "payos">("manual");
   const [form, setForm] = useState({
     contractId: contracts[0]?.id ?? "",
     amount: contracts[0] ? String(contracts[0].monthlyRent) : "",
@@ -49,7 +57,26 @@ export function StudentPaymentsClient({ contracts, payments }: StudentPaymentsCl
     proofImageUrl: "",
   });
 
-  const handleSubmit = async () => {
+  // Handle PayOS return status
+  useEffect(() => {
+    const status = searchParams.get("status");
+    if (status === "success") {
+      toast.success("Thanh toán PayOS thành công!");
+      router.replace("/student/payments");
+      router.refresh();
+    } else if (status === "cancelled") {
+      toast.info("Bạn đã huỷ thanh toán PayOS.");
+      router.replace("/student/payments");
+    } else if (status === "failed") {
+      toast.error("Thanh toán PayOS thất bại.");
+      router.replace("/student/payments");
+    } else if (status === "error") {
+      toast.error("Có lỗi xảy ra khi xử lý thanh toán.");
+      router.replace("/student/payments");
+    }
+  }, [searchParams, router]);
+
+  const handleManualSubmit = async () => {
     setIsLoading(true);
     try {
       const res = await fetch("/api/student/payments", {
@@ -67,6 +94,30 @@ export function StudentPaymentsClient({ contracts, payments }: StudentPaymentsCl
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Có lỗi xảy ra");
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handlePayOSSubmit = async () => {
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/student/payments/payos/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contractId: form.contractId,
+          amount: Number(form.amount),
+          note: form.note,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error ?? "Có lỗi xảy ra");
+      }
+      const { checkoutUrl } = await res.json();
+      window.location.href = checkoutUrl;
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Có lỗi xảy ra");
       setIsLoading(false);
     }
   };
@@ -90,7 +141,11 @@ export function StudentPaymentsClient({ contracts, payments }: StudentPaymentsCl
         <EmptyState
           icon={CreditCard}
           title="Chưa có giao dịch nào"
-          description={contracts.length > 0 ? "Nhấn 'Thanh toán mới' để gửi thông tin thanh toán" : "Bạn chưa có hợp đồng thuê phòng"}
+          description={
+            contracts.length > 0
+              ? "Nhấn 'Thanh toán mới' để gửi thông tin thanh toán"
+              : "Bạn chưa có hợp đồng thuê phòng"
+          }
         />
       ) : (
         <div className="space-y-3">
@@ -105,14 +160,18 @@ export function StudentPaymentsClient({ contracts, payments }: StudentPaymentsCl
                     <div>
                       <p className="font-semibold">{formatCurrency(payment.amount)}</p>
                       <p className="text-xs text-[var(--muted-foreground)]">
-                        {PAYMENT_METHOD_LABELS[payment.method]} · {formatDateTime(payment.createdAt)}
+                        {PAYMENT_METHOD_LABELS[payment.method] ?? payment.method} ·{" "}
+                        {formatDateTime(payment.createdAt)}
                       </p>
                     </div>
                   </div>
                   <Badge
                     variant={
-                      payment.status === "CONFIRMED" ? "success" :
-                      payment.status === "REJECTED" ? "destructive" : "warning"
+                      payment.status === "CONFIRMED"
+                        ? "success"
+                        : payment.status === "REJECTED"
+                        ? "destructive"
+                        : "warning"
                     }
                   >
                     {PAYMENT_STATUS_LABELS[payment.status]}
@@ -129,11 +188,35 @@ export function StudentPaymentsClient({ contracts, payments }: StudentPaymentsCl
 
       {/* Payment Dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Gửi thông tin thanh toán</DialogTitle>
+            <DialogTitle>Thanh toán tiền phòng</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
+            {/* Method toggle */}
+            <div className="flex gap-1 p-1 bg-slate-100 rounded-lg">
+              <button
+                onClick={() => setPaymentMethod("manual")}
+                className={`flex-1 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  paymentMethod === "manual"
+                    ? "bg-white shadow-sm"
+                    : "text-[var(--muted-foreground)]"
+                }`}
+              >
+                Thanh toán thủ công
+              </button>
+              <button
+                onClick={() => setPaymentMethod("payos")}
+                className={`flex-1 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  paymentMethod === "payos"
+                    ? "bg-white shadow-sm"
+                    : "text-[var(--muted-foreground)]"
+                }`}
+              >
+                PayOS
+              </button>
+            </div>
+
             {contracts.length > 1 && (
               <div className="space-y-1.5">
                 <Label>Hợp đồng</Label>
@@ -168,27 +251,40 @@ export function StudentPaymentsClient({ contracts, payments }: StudentPaymentsCl
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Phương thức thanh toán *</Label>
-              <Select value={form.method} onValueChange={(v) => setForm({ ...form, method: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="CASH">Tiền mặt</SelectItem>
-                  <SelectItem value="BANK_TRANSFER">Chuyển khoản</SelectItem>
-                  <SelectItem value="MOMO">MoMo</SelectItem>
-                  <SelectItem value="OTHER">Khác</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {paymentMethod === "manual" && (
+              <>
+                <div className="space-y-1.5">
+                  <Label>Phương thức thanh toán *</Label>
+                  <Select value={form.method} onValueChange={(v) => setForm({ ...form, method: v })}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="CASH">Tiền mặt</SelectItem>
+                      <SelectItem value="BANK_TRANSFER">Chuyển khoản</SelectItem>
+                      <SelectItem value="MOMO">MoMo</SelectItem>
+                      <SelectItem value="OTHER">Khác</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            <div className="space-y-1.5">
-              <Label>Link minh chứng (ảnh/bill)</Label>
-              <Input
-                value={form.proofImageUrl}
-                onChange={(e) => setForm({ ...form, proofImageUrl: e.target.value })}
-                placeholder="https://..."
-              />
-            </div>
+                <div className="space-y-1.5">
+                  <Label>Link minh chứng (ảnh/bill)</Label>
+                  <Input
+                    value={form.proofImageUrl}
+                    onChange={(e) => setForm({ ...form, proofImageUrl: e.target.value })}
+                    placeholder="https://..."
+                  />
+                </div>
+              </>
+            )}
+
+            {paymentMethod === "payos" && (
+              <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">
+                <p className="font-medium mb-1">Thanh toán qua PayOS</p>
+                <p className="text-xs">Bạn sẽ được chuyển đến cổng thanh toán PayOS — hỗ trợ QR VietQR, thẻ ATM, Visa/Mastercard. Hệ thống tự động ghi nhận sau khi hoàn tất.</p>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <Label>Ghi chú</Label>
@@ -201,10 +297,19 @@ export function StudentPaymentsClient({ contracts, payments }: StudentPaymentsCl
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Hủy</Button>
-            <Button onClick={handleSubmit} disabled={isLoading}>
-              {isLoading ? "Đang gửi..." : "Gửi thanh toán"}
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Hủy
             </Button>
+            {paymentMethod === "manual" ? (
+              <Button onClick={handleManualSubmit} disabled={isLoading}>
+                {isLoading ? "Đang gửi..." : "Gửi thanh toán"}
+              </Button>
+            ) : (
+              <Button onClick={handlePayOSSubmit} disabled={isLoading} className="gap-2">
+                <ExternalLink className="h-4 w-4" />
+                {isLoading ? "Đang chuyển hướng..." : "Thanh toán PayOS"}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

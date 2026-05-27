@@ -3,7 +3,7 @@ import { z } from "zod";
 export const createPaymentSchema = z.object({
   contractId: z.string().min(1, "Vui lòng chọn hợp đồng"),
   amount: z.coerce.number().min(1, "Số tiền phải lớn hơn 0"),
-  method: z.enum(["CASH", "BANK_TRANSFER", "MOMO", "OTHER"]),
+  method: z.enum(["CASH", "BANK_TRANSFER", "MOMO", "PAYOS", "OTHER"]),
   note: z.string().optional(),
   proofImageUrl: z.string().url().optional().or(z.literal("")),
 });

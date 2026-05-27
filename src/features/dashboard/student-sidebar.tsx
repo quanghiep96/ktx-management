@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  ShieldCheck,
 } from "lucide-react";
 import { SidebarNav, type NavGroup } from "@/components/shared/sidebar-nav";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -39,6 +40,7 @@ const navGroups: NavGroup[] = [
     title: "Hồ sơ & Phòng",
     items: [
       { label: "Hồ sơ cá nhân", href: "/student/profile", icon: User },
+      { label: "Diện ưu tiên", href: "/student/priority-application", icon: ShieldCheck },
       { label: "Danh sách phòng", href: "/student/rooms", icon: BedDouble },
       { label: "Đăng ký phòng", href: "/student/registrations", icon: ClipboardList },
     ],
